@@ -1,9 +1,36 @@
 Attribute VB_Name = "checagem"
 Option Explicit
 Public Enum TabOrder
-        NextControl = 0
-        PreviousControl = 1
+    NextControl = 0
+    PreviousControl = 1
+    FirstControl = 2
+    LastControl = 3
 End Enum
+Public Function TeclaEnter(ByRef KeyIN As Integer) As Integer
+    TeclaEnter = KeyIN
+    
+    Select Case KeyIN
+        Case vbKeyReturn, 10, vbKeyDown ' Enter (13), LineFeed (10), Seta Baixo (40)
+            GetControlTABFocus Screen.ActiveForm, NextControl
+            KeyIN = 0
+            TeclaEnter = 0
+            
+        Case vbKeyUp ' Seta Cima (38)
+            GetControlTABFocus Screen.ActiveForm, PreviousControl
+            KeyIN = 0
+            TeclaEnter = 0
+            
+        Case vbKeyPageUp ' Page Up (33) -> Primeiro campo do Form
+            GetControlTABFocus Screen.ActiveForm, FirstControl
+            KeyIN = 0
+            TeclaEnter = 0
+            
+        Case vbKeyPageDown ' Page Down (34) -> Último campo do Form
+            GetControlTABFocus Screen.ActiveForm, LastControl
+            KeyIN = 0
+            TeclaEnter = 0
+    End Select
+End Function
 Public Function validaprocesso(ByVal cPROCESSO As String) As Boolean
     Dim cNumero As String, cDD As String, cAno As String
     Dim cJTR As String, cFinal As String
@@ -22,15 +49,15 @@ Public Function validaprocesso(ByVal cPROCESSO As String) As Boolean
     cFinal = Mid(cPROCESSO, 17, 4)
     
     resto1 = Val(cNumero) Mod 97
-    resto2 = Val(Format(resto1, "00") & cAno & cJTR) Mod 97
-    resto3 = Val(Format(resto2, "00") & cFinal & cDD) Mod 97
+    resto2 = Val(format(resto1, "00") & cAno & cJTR) Mod 97
+    resto3 = Val(format(resto2, "00") & cFinal & cDD) Mod 97
     
     validaprocesso = (resto3 = 1)
 End Function
 
 Public Function formataprocesso(ByVal cPROCESSO As String) As String
     If validaprocesso(cPROCESSO) Then
-        formataprocesso = Format(funNumeroPuro(cPROCESSO), "0000000-00.0000.0.00.0000")
+        formataprocesso = format(funNumeroPuro(cPROCESSO), "0000000-00.0000.0.00.0000")
     Else
         formataprocesso = cPROCESSO
     End If
@@ -204,34 +231,6 @@ Public Function MascararNome(ByVal cNomeRaw As String) As String
     
     MascararNome = cNomeMascarado
 End Function
-Public Sub GetControlTABFocus(frmParent As Form, Optional TbNextControlOrder As TabOrder = 0)
-        Dim TabIndexControl As Long
-        Dim ctrlFormControl As Control
-        
-        TabIndexControl = frmParent.ActiveControl.TabIndex
-        If TbNextControlOrder = PreviousControl Then
-                If TabIndexControl <= 0 Then
-                        TabIndexControl = frmParent.Controls.Count - 1
-                Else
-                        TabIndexControl = frmParent.ActiveControl.TabIndex - 1
-                End If
-        ElseIf TbNextControlOrder = NextControl Then
-        
-                 If TabIndexControl >= frmParent.Controls.Count - 1 Then
-                        TabIndexControl = 0
-                Else
-                        TabIndexControl = frmParent.ActiveControl.TabIndex + 1
-                End If
-                                
-        End If
-      
-        For Each ctrlFormControl In frmParent.Controls
-                If ctrlFormControl.TabIndex = TabIndexControl Then
-                        ctrlFormControl.SetFocus
-                        Exit For
-                End If
-        Next
-End Sub
 Public Function CNPJ_Novo(ByVal pCNPJ As String) As Boolean
     Dim lResult As Boolean
     Dim soma As Integer
@@ -522,7 +521,7 @@ End Function
 
 Public Function CheckCNPJ(cCGC As Variant, Optional cTIPO As String = "X", Optional lMES As Boolean = True, Optional cUF As String = "") As Boolean
 ''cTIPO= M-Matriz F-Filial X-Nao Checar nao mais usado a matriz pode ser diferente 0001 agora
-  Dim X As Integer
+  Dim x As Integer
   Dim aUF As Variant
 
   CheckCNPJ = False
@@ -553,12 +552,12 @@ Public Function CheckCNPJ(cCGC As Variant, Optional cTIPO As String = "X", Optio
   End If
 
 
-  For X = 0 To 14
-    If cCGC = String(14, CStr(X)) Then
-      If lMES Then Alert ("CNPJ Invalido - Sequencia Repetitiva de " + Str(X))
+  For x = 0 To 14
+    If cCGC = String(14, CStr(x)) Then
+      If lMES Then Alert ("CNPJ Invalido - Sequencia Repetitiva de " + Str(x))
       Exit Function
     End If
-  Next X
+  Next x
 
 
   If Left(funNumeroPuro(cCGC), 8) = "99999997" Then
@@ -719,7 +718,7 @@ Function FormataCPF(ByVal pCPF As String) As String
 End Function
 
 Public Function CheckCPF(ByVal xCPF As Variant, Optional ByVal lMES As Boolean = True) As Boolean
-  Dim X As Integer
+  Dim x As Integer
   Dim p1 As String
   CheckCPF = False
   p1 = Trim(TiraOut(xCPF))
@@ -736,12 +735,12 @@ Public Function CheckCPF(ByVal xCPF As Variant, Optional ByVal lMES As Boolean =
     Exit Function
   End If
 
-  For X = 0 To 9
-    If p1 = String(11, CStr(X)) Then
-      If lMES Then Alert ("CPF Invalido - Sequencia Repetitiva de " + Str(X))
+  For x = 0 To 9
+    If p1 = String(11, CStr(x)) Then
+      If lMES Then Alert ("CPF Invalido - Sequencia Repetitiva de " + Str(x))
       Exit Function
     End If
-  Next X
+  Next x
   If Mod11(p1, 10, 10) Then
     If Mod11(p1, 11, 11) Then
       CheckCPF = True
@@ -764,7 +763,7 @@ Public Function CheckRena(ByVal dv_p1, Optional ByVal lMES As Boolean = True) As
   Dim xrdig As String
   Dim y1 As Integer
   Dim dv_base As String
-  Dim X As Integer
+  Dim x As Integer
   Dim y2 As Integer
   Dim dv_p2 As String
   Dim tam_chave As Integer
@@ -785,9 +784,9 @@ Public Function CheckRena(ByVal dv_p1, Optional ByVal lMES As Boolean = True) As
   y1 = 0
   dv_base = "8923456789"
   y1 = 0
-  For X = 1 To tam_chave
-    dv_d3 = Val(Mid(dv_p1, X, 1))
-    y1 = y1 + (dv_d3 * Val(Mid(dv_base, X, 1)))
+  For x = 1 To tam_chave
+    dv_d3 = Val(Mid(dv_p1, x, 1))
+    y1 = y1 + (dv_d3 * Val(Mid(dv_base, x, 1)))
     ''y2 = mod(y1,11)
     y2 = y1 Mod 11
   Next
@@ -802,27 +801,89 @@ Public Function CheckRena(ByVal dv_p1, Optional ByVal lMES As Boolean = True) As
   CheckRena = True
 End Function
 
-Function TeclaEnter(KeyIN As Integer) 'Enter vira tab e troca de campo
-  TeclaEnter = KeyIN
-  If KeyIN = 13 Or KeyIN = 10 Or KeyIN = 40 Then
-    SendKeys Chr(9)
-    TeclaEnter = 0
+Public Sub GetControlTABFocus(frmParent As Form, Optional TbNextControlOrder As TabOrder = NextControl)
+    Dim ctrl As Control
+    Dim targetCtrl As Control
+    Dim currentTab As Long
+    Dim bestTab As Long
+    
+    On Error Resume Next
+    currentTab = frmParent.ActiveControl.TabIndex
+    On Error GoTo 0
+    
+    Select Case TbNextControlOrder
+        Case FirstControl ' PAGE UP: Menor TabIndex válido
+            bestTab = 999999
+            For Each ctrl In frmParent.Controls
+                If PodeReceberFoco(ctrl) Then
+                    If ctrl.TabIndex < bestTab Then
+                        bestTab = ctrl.TabIndex
+                        Set targetCtrl = ctrl
+                    End If
+                End If
+            Next ctrl
+            
+        Case LastControl ' PAGE DOWN: Maior TabIndex válido
+            bestTab = -1
+            For Each ctrl In frmParent.Controls
+                If PodeReceberFoco(ctrl) Then
+                    If ctrl.TabIndex > bestTab Then
+                        bestTab = ctrl.TabIndex
+                        Set targetCtrl = ctrl
+                    End If
+                End If
+            Next ctrl
+            
+        Case NextControl ' ENTER / SETA BAIXO: Próximo TabIndex
+            bestTab = 999999
+            For Each ctrl In frmParent.Controls
+                If PodeReceberFoco(ctrl) Then
+                    If ctrl.TabIndex > currentTab And ctrl.TabIndex < bestTab Then
+                        bestTab = ctrl.TabIndex
+                        Set targetCtrl = ctrl
+                    End If
+                End If
+            Next ctrl
+            ' Se estiver no último campo, volta para o primeiro
+            If targetCtrl Is Nothing Then
+                GetControlTABFocus frmParent, FirstControl
+                Exit Sub
+            End If
+            
+        Case PreviousControl ' SETA CIMA: TabIndex anterior
+            bestTab = -1
+            For Each ctrl In frmParent.Controls
+                If PodeReceberFoco(ctrl) Then
+                    If ctrl.TabIndex < currentTab And ctrl.TabIndex > bestTab Then
+                        bestTab = ctrl.TabIndex
+                        Set targetCtrl = ctrl
+                    End If
+                End If
+            Next ctrl
+            ' Se estiver no primeiro campo, vai para o último
+            If targetCtrl Is Nothing Then
+                GetControlTABFocus frmParent, LastControl
+                Exit Sub
+            End If
+    End Select
+    
+    If Not targetCtrl Is Nothing Then
+        On Error Resume Next
+        targetCtrl.SetFocus
+        On Error GoTo 0
+    End If
+End Sub
+
+Private Function PodeReceberFoco(ctrl As Control) As Boolean
+    On Error GoTo ErrHandler
+    ' Garante que o foco vá apenas para controles visíveis, ativos e com TabStop = True
+    If ctrl.Visible And ctrl.Enabled And ctrl.TabStop Then
+        PodeReceberFoco = True
+    End If
     Exit Function
-  End If
-  If KeyIN = 38 Then
-    SendKeys "+" + Chr(9)
-    TeclaEnter = 0
-    Exit Function
-  End If
+ErrHandler:
+    PodeReceberFoco = False
 End Function
-'If ((Shift And vbCtrlMask) > 0) Then
-'    ' do something
-'End If
-'If Shift = vbCtrlMask Then
-    ' do something
-'End If
-'Private Sub Form_KeyDown(KeyCode As Integer, Shift As Integer)
-'
 
 Function ValiText(KeyIN As Integer, Optional ByVal eTipo As String = "#N", _
                   Optional ByVal Editable As Boolean = True, _
@@ -898,7 +959,7 @@ End Function
 
 Public Function CheckRG(ByVal Valor As String, Optional ByVal lMES As Boolean = True, Optional ByVal cTIPO As String = "", Optional ByVal dDATANASC As Variant, Optional ByVal cUF As String = "") As Boolean
     Dim D As Integer, soma As Integer, nPOS As Integer
-    Dim cDAC As String, zDAC As String, p1 As String, X As Integer
+    Dim cDAC As String, zDAC As String, p1 As String, x As Integer
     Dim aPESOS As Variant
     
     CheckRG = True
@@ -937,13 +998,13 @@ Public Function CheckRG(ByVal Valor As String, Optional ByVal lMES As Boolean = 
     
     ' Proteção contra sequência repetitiva
     p1 = funNumeroPuro(Valor)
-    For X = 0 To 9
-        If p1 = String(Len(p1), CStr(X)) Then
+    For x = 0 To 9
+        If p1 = String(Len(p1), CStr(x)) Then
             CheckRG = False
-            If lMES Then MsgBox "RG Inválido - Sequência Repetitiva de " & CStr(X), vbExclamation
+            If lMES Then MsgBox "RG Inválido - Sequência Repetitiva de " & CStr(x), vbExclamation
             Exit Function
         End If
-    Next X
+    Next x
     
     ' Extração do DAC
     Valor = Replace(Valor, ".", "")
@@ -987,9 +1048,9 @@ Public Function CheckRG(ByVal Valor As String, Optional ByVal lMES As Boolean = 
         Else
             aPESOS = Array(8, 9, 2, 3, 4, 5, 6, 7, 8, 9)
             soma = 0
-            For X = 1 To 10
-                soma = soma + (Val(Mid(Valor, X, 1)) * aPESOS(X - 1))
-            Next X
+            For x = 1 To 10
+                soma = soma + (Val(Mid(Valor, x, 1)) * aPESOS(x - 1))
+            Next x
             D = soma Mod 11
             If D = 10 Then D = 0
             If D <> Val(cDAC) Then
@@ -1002,11 +1063,11 @@ Public Function CheckRG(ByVal Valor As String, Optional ByVal lMES As Boolean = 
     
     ' Cálculo RG (Otimizado com For...Next substituindo n1 a n8)
     If cTIPO = "RG" And Len(Valor) = 8 Then
-        Valor = Format(Val(Valor), "00000000")
+        Valor = format(Val(Valor), "00000000")
         soma = 0
-        For X = 1 To 8
-            soma = soma + (Val(Mid(Valor, X, 1)) * (10 - X))
-        Next X
+        For x = 1 To 8
+            soma = soma + (Val(Mid(Valor, x, 1)) * (10 - x))
+        Next x
         
         D = soma Mod 11
         
@@ -1088,7 +1149,7 @@ Public Function ValidaDados(ByVal KeyAscii As Integer, ByVal eTipo As String _
     nTAM = 12 ' Apenas números
   End Select
   
-  txtAtual = Trim(FixStr(Screen.ActiveControl.Text))
+  txtAtual = Trim(FixStr(Screen.ActiveControl.tEXT))
   nLen = Len(txtAtual)
   selInicio = Screen.ActiveControl.SelStart
   
@@ -1108,15 +1169,15 @@ Public Function ValidaDados(ByVal KeyAscii As Integer, ByVal eTipo As String _
       If nLen = 0 And KeyAscii > 50 Then KeyAscii = 0
       If (nLen = 3 Or nLen = 6) And KeyAscii > 53 Then KeyAscii = 0
       If nLen = 2 Or (nLen = 5 And eTipo = "HORAL") Then
-        Screen.ActiveControl.Text = txtAtual & ":"
-        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.Text)
+        Screen.ActiveControl.tEXT = txtAtual & ":"
+        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.tEXT)
       End If
 
     Case "PLACA"
       ' 1. Se estiver na posição 3 (indo para o 4º caractere), injeta o hífen e atualiza o tamanho
       If nLen = 3 Then
-        Screen.ActiveControl.Text = txtAtual & "-"
-        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.Text)
+        Screen.ActiveControl.tEXT = txtAtual & "-"
+        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.tEXT)
         nLen = 4
       End If
       
@@ -1135,14 +1196,14 @@ Public Function ValidaDados(ByVal KeyAscii As Integer, ByVal eTipo As String _
       If nLen = 0 And KeyAscii > 51 Then KeyAscii = 0
       If nLen = 3 And KeyAscii > 49 Then KeyAscii = 0
       If nLen = 2 Or nLen = 5 Then
-        Screen.ActiveControl.Text = txtAtual & "/"
-        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.Text)
+        Screen.ActiveControl.tEXT = txtAtual & "/"
+        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.tEXT)
       End If
 
     Case "CEP"
       If nLen = 5 Then
-        Screen.ActiveControl.Text = txtAtual & "-"
-        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.Text)
+        Screen.ActiveControl.tEXT = txtAtual & "-"
+        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.tEXT)
       End If
 
     Case "TEL"
@@ -1151,54 +1212,54 @@ Public Function ValidaDados(ByVal KeyAscii As Integer, ByVal eTipo As String _
 
     Case "CPF", "CIC"
       If nLen = 3 Or nLen = 7 Then
-        Screen.ActiveControl.Text = txtAtual & "."
-        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.Text)
+        Screen.ActiveControl.tEXT = txtAtual & "."
+        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.tEXT)
       ElseIf nLen = 11 Then
-        Screen.ActiveControl.Text = txtAtual & "-"
-        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.Text)
+        Screen.ActiveControl.tEXT = txtAtual & "-"
+        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.tEXT)
       End If
 
     Case "CNPJ", "CGC"
       If nLen = 2 Or nLen = 6 Then
-        Screen.ActiveControl.Text = txtAtual & "."
-        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.Text)
+        Screen.ActiveControl.tEXT = txtAtual & "."
+        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.tEXT)
       ElseIf nLen = 10 Then
-        Screen.ActiveControl.Text = txtAtual & "/"
-        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.Text)
+        Screen.ActiveControl.tEXT = txtAtual & "/"
+        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.tEXT)
       ElseIf nLen = 15 Then
-        Screen.ActiveControl.Text = txtAtual & "-"
-        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.Text)
+        Screen.ActiveControl.tEXT = txtAtual & "-"
+        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.tEXT)
       End If
 
     ' --- MÁSCARAS PARA OS NOVOS TIPOS ---
     Case "CARTAO"
       If nLen = 4 Or nLen = 9 Or nLen = 14 Then
-        Screen.ActiveControl.Text = txtAtual & " "
-        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.Text)
+        Screen.ActiveControl.tEXT = txtAtual & " "
+        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.tEXT)
       End If
 
     Case "PIS"
       If nLen = 3 Or nLen = 9 Then
-        Screen.ActiveControl.Text = txtAtual & "."
-        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.Text)
+        Screen.ActiveControl.tEXT = txtAtual & "."
+        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.tEXT)
       ElseIf nLen = 12 Then
-        Screen.ActiveControl.Text = txtAtual & "-"
-        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.Text)
+        Screen.ActiveControl.tEXT = txtAtual & "-"
+        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.tEXT)
       End If
 
     Case "CEI"
       If nLen = 2 Or nLen = 6 Then
-        Screen.ActiveControl.Text = txtAtual & "."
-        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.Text)
+        Screen.ActiveControl.tEXT = txtAtual & "."
+        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.tEXT)
       ElseIf nLen = 12 Then
-        Screen.ActiveControl.Text = txtAtual & "/"
-        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.Text)
+        Screen.ActiveControl.tEXT = txtAtual & "/"
+        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.tEXT)
       End If
 
     Case "CFOP"
       If nLen = 1 Then
-        Screen.ActiveControl.Text = txtAtual & "."
-        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.Text)
+        Screen.ActiveControl.tEXT = txtAtual & "."
+        Screen.ActiveControl.SelStart = Len(Screen.ActiveControl.tEXT)
       End If
 
     End Select
@@ -1228,13 +1289,13 @@ Function FormataCEP(ByVal pCEP As String) As String
   If Len(wCEP) > 8 Then
     FormataCEP = pCEP
   Else
-    FormataCEP = Format(wCEP, "00000-000")
+    FormataCEP = format(wCEP, "00000-000")
   End If
 End Function
 
 Function FormataCFOP(ByVal pCFOP As String) As String
   Dim wCFOP As String
-  wCFOP = Format(Val(funNumeroPuro(pCFOP)), "0")
+  wCFOP = format(Val(funNumeroPuro(pCFOP)), "0")
   If Len(wCFOP) > 5 Then
     FormataCFOP = "*.**.**"
   ElseIf Len(wCFOP) = 0 Then
@@ -1309,7 +1370,7 @@ Public Function CheckCTA(ByVal cBANCO As Variant, ByVal cAGENCIA As Variant, ByV
     Dim cNumPuro As String
     Dim strBanco As String
 
-    strBanco = Format(Val(funNumeroPuro(CStr(cBANCO))), "000")
+    strBanco = format(Val(funNumeroPuro(CStr(cBANCO))), "000")
     cAGENCIA = funNumeroPuro(CStr(cAGENCIA))
 
     cNumPuro = UCase(Replace(Replace(CStr(cCONTA), "-", ""), ".", ""))
@@ -1403,20 +1464,20 @@ End Function
 
 Public Function DAC10(ByVal Arg1)
   Dim cNumero As String
-  Dim ninicio As Integer
+  Dim nInicio As Integer
   Dim ntotal As Integer
   Dim ccpoaux As String
-  Dim X As Integer
-  ninicio = Len(Trim(Arg1)) + 1
+  Dim x As Integer
+  nInicio = Len(Trim(Arg1)) + 1
   ntotal = 0
-  If (ninicio < 2) Then
-    ninicio = 2
+  If (nInicio < 2) Then
+    nInicio = 2
   End If
   ccpoaux = "0" + Trim(Arg1)
-  For X = ninicio To 1 Step -2
-    cNumero = Mid(ccpoaux, X, 1)
+  For x = nInicio To 1 Step -2
+    cNumero = Mid(ccpoaux, x, 1)
     ntotal = ntotal + InStr("516273849", cNumero)
-    ntotal = ntotal + Val(Mid(ccpoaux, X - 1, 1))
+    ntotal = ntotal + Val(Mid(ccpoaux, x - 1, 1))
   Next
   DAC10 = Trim(Str(InStr("987654321", Mid(StrZero(ntotal, 3), 3, 1))))
 End Function
@@ -1439,7 +1500,7 @@ Public Function CheckData(ByVal eDATA As Variant, Optional ByVal lMES As Boolean
   Dim aMES As Variant
   Dim nDIAMES As Integer
   Dim cData As String
-  Dim nANO As Integer
+  Dim nAno As Integer
   Dim nMES As Integer
   Dim nDIA As Integer
   ''          (01, 02, 03, 04, 05, 06, 07, 08, 09, 10, 11, 12)
@@ -1449,9 +1510,9 @@ Public Function CheckData(ByVal eDATA As Variant, Optional ByVal lMES As Boolean
   If Len(cData) > 5 Then
     nDIA = Val(Mid(cData, 1, 2))
     nMES = Val(Mid(cData, 3, 2))
-    nANO = Val(Mid(cData, 5))
+    nAno = Val(Mid(cData, 5))
     If Len(cData) = 8 Then
-      If nANO < 1900 Or nANO > 2300 Then
+      If nAno < 1900 Or nAno > 2300 Then
         If lMES Then
           Alert ("Ano <1900 or ano >2300")
           CheckData = False
@@ -1473,7 +1534,7 @@ Public Function CheckData(ByVal eDATA As Variant, Optional ByVal lMES As Boolean
     Else
       nDIAMES = aMES(nMES - 1)             ''Array comeca com zero
       If nMES = 2 Then
-        If Len(cData) = 6 Or Bissexto(nANO) Then
+        If Len(cData) = 6 Or Bissexto(nAno) Then
           nDIAMES = 29
         End If
       End If
@@ -1659,7 +1720,7 @@ Public Function CheckEmail(ByVal cEMAIL As String, _
 
 End Function
 Public Function FormataHora(ByVal dTime As Variant, Optional ByVal cCEP As String = ":") As String
-  dTime = Format(CStr(Int(dTime)), "00") & cCEP & Format(CStr(Int((dTime - Int(dTime)) * 100)), "00")
+  dTime = format(CStr(Int(dTime)), "00") & cCEP & format(CStr(Int((dTime - Int(dTime)) * 100)), "00")
   FormataHora = CStr(dTime)
 End Function
 
@@ -1727,7 +1788,7 @@ Public Function FormataIE(ByVal Valor As String, ByVal cUF As String, Optional B
     End Select
     
     If Len(cMASK) > 0 Then
-        Valor = Format(Valor, cMASK)
+        Valor = format(Valor, cMASK)
         FormataIE = Replace(Valor, "|", ".")
     End If
 End Function
@@ -1772,14 +1833,14 @@ Public Function FeriadoMovel(pdatPesquisa As Date) As Boolean
   Dim C As Integer
   Dim D As Integer
   Dim E As Integer
-  Dim F As Integer
+  Dim f As Integer
   Dim G As Integer
   Dim h As Integer
   Dim i As Integer
   Dim k As Integer
   Dim L As Integer
   Dim m As Integer
-  Dim P As Integer
+  Dim p As Integer
   Dim Q As Integer
   FeriadoMovel = False
   ano = Year(pdatPesquisa)
@@ -1788,16 +1849,16 @@ Public Function FeriadoMovel(pdatPesquisa As Date) As Boolean
   C = (ano Mod 100)
   D = Int(B / 4)
   E = (B Mod 4)
-  F = Int((B + 8) / 25)
-  G = Int((B - F + 1) / 3)
+  f = Int((B + 8) / 25)
+  G = Int((B - f + 1) / 3)
   h = ((19 * A + B - D - G + 15) Mod 30)
   i = Int(C / 4)
   k = (C Mod 4)
   L = ((32 + 2 * E + 2 * i - h - k) Mod 7)
   m = Int((A + 11 * h + 22 * L) / 451)
-  P = Int((h + L - 7 * m + 114) / 31)
+  p = Int((h + L - 7 * m + 114) / 31)
   Q = ((h + L - 7 * m + 114) Mod 31)
-  datData = Format(Str(Q + 1) & "/" & Str(P) & "/" & Str(ano), "dd/mm/yyyy")
+  datData = format(Str(Q + 1) & "/" & Str(p) & "/" & Str(ano), "dd/mm/yyyy")
   If pdatPesquisa = datData Then
     '+ Pascoa
     FeriadoMovel = True
