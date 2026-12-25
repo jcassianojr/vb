@@ -1,6 +1,6 @@
 VERSION 5.00
 Object = "{BDF6FCF6-E2A0-4DA6-8DF8-FA27594705C8}#26.1#0"; "XpControls.ocx"
-Object = "{379157C5-E9BD-43F1-9F83-B037496BED42}#1.3#0"; "VBCCR18.OCX"
+Object = "{379157C5-E9BD-43F1-9F83-B037496BED42}#1.4#0"; "vbccr18.ocx"
 Begin VB.Form Frmexpjpg 
    Caption         =   "Exportando "
    ClientHeight    =   5952
@@ -224,7 +224,7 @@ Private Sub CmdEncerrar_Click()
 End Sub
 
 Private Sub CmdImportar_Click()
-  Dim OBJCONN As ADODB.Connection
+  Dim OBJCONN As ADODB.connection
   Dim OBJRSGLOB As ADODB.Recordset
   Dim strSQL As String
   Dim DBCONNSTR As String
@@ -233,7 +233,7 @@ Private Sub CmdImportar_Click()
   Dim abBytes() As Byte
   Dim sTEMPFILE As String
   Dim cCAMPO As String
-  Set OBJCONN = New ADODB.Connection           'Create a new object
+  Set OBJCONN = New ADODB.connection           'Create a new object
   Set OBJRSGLOB = New ADODB.Recordset
 
 
@@ -259,22 +259,22 @@ Private Sub CmdImportar_Click()
       Else
         If PorCodigo.Value = True Then
           If TiraCaracter.Value = vbChecked Then
-            sTEMPFILE = cCAMJPG & Trim(TiraOut(OBJRSGLOB.Fields("codigo"))) + ".JPG"
+            sTEMPFILE = cCAMJPG & Trim(TiraOut(OBJRSGLOB.fields("codigo"))) + ".JPG"
           Else
-            sTEMPFILE = cCAMJPG & Trim(OBJRSGLOB.Fields("codigo")) + ".JPG"
+            sTEMPFILE = cCAMJPG & Trim(OBJRSGLOB.fields("codigo")) + ".JPG"
           End If
         Else
-          sTEMPFILE = cCAMJPG & Trim(StrZero(OBJRSGLOB.Fields("NUMERO"), QtdeDigitos.Value)) + ".JPG"
+          sTEMPFILE = cCAMJPG & Trim(StrZero(OBJRSGLOB.fields("NUMERO"), QtdeDigitos.Value)) + ".JPG"
         End If
         If FileConnExist(sTEMPFILE) Then
-          ccodigo.Caption = OBJRSGLOB.Fields("CODIGO")
+          ccodigo.Caption = OBJRSGLOB.fields("CODIGO")
           iFileNum = FreeFile
           Open sTEMPFILE For Binary Access Read As #iFileNum
           lFileLength = LOF(iFileNum)
           ReDim abBytes(lFileLength)
           Get #iFileNum, , abBytes()
           Close #iFileNum
-          OBJRSGLOB.Fields(cCAMPO).AppendChunk abBytes()
+          OBJRSGLOB.fields(cCAMPO).AppendChunk abBytes()
           OBJRSGLOB.Update
         End If
       End If
@@ -287,7 +287,7 @@ Private Sub CmdImportar_Click()
 End Sub
 
 Private Sub Cmdiniciar_Click()
-  Dim OBJCONN As ADODB.Connection
+  Dim OBJCONN As ADODB.connection
   Dim OBJRSGLOB As ADODB.Recordset
   Dim strSQL As String
   Dim CSQLI As String
@@ -298,40 +298,42 @@ Private Sub Cmdiniciar_Click()
   Dim sTEMPFILE As String
   Dim cCAMPO As String
   Dim cTable As String
-  Dim cWHERE As String
+  Dim cWhere As String
   Dim cCODIGOGRV As String
-  Set OBJCONN = New ADODB.Connection           'Create a new object
+  Set OBJCONN = New ADODB.connection           'Create a new object
   Set OBJRSGLOB = New ADODB.Recordset
+  Dim imgObj As Object
+  
   cCAMPO = "IMAGEM"
   cTable = ""
-  cWHERE = ""
+  cWhere = ""
   DBCONNSTR = GeracArq(cARQRTF, , False)
   OBJCONN.Open DBCONNSTR
   If InStr(UCase(cARQRTF), "PF.MDB") > 0 Or InStr(UCase(cARQRTF), "PF.SQLITE") > 0 Then
     strSQL = "SELECT CODINT AS NUMERO,FIG01 FROM PFS where (codint is not null) and codint<>''"
     cTable = "PFS"
     cCAMPO = "FIG01"
-    cWHERE = "(codint is not null) and codint<>''"
+    cWhere = "(codint is not null) and codint<>''"
     strSQL = cTable
   Else
     If PorCodigo.Value = True Then
        strSQL = "SELECT CODIGO,NUMERO FROM imagens where (codigo is not null) and codigo<>''"
-       cWHERE = "(codigo is not null) and codigo<>''"
+       cWhere = "(codigo is not null) and codigo<>''"
     Else
        strSQL = "SELECT CODIGO,NUMERO FROM imagens where numero>0"
-       cWHERE = "numero>0"
+       cWhere = "numero>0"
     End If
     cTable = "imagens"
     cCAMPO = "imagem"
   End If
   If InStr(UCase(cARQRTF), "OL_LOGIX") > 0 Then
     cTable = ""
-    cWHERE = ""
+    cWhere = ""
     strSQL = " SELECT CAST(EMPRESA || TRIM(STRZERO(MATRICULA,8)) AS CHAR(10)) AS CODIGO, empresa, matricula as numero from rhu_funcio_foto"
   End If
   If InStr(UCase(cARQRTF), "DATAMACE") > 0 Then
     cTable = ""
-    cWHERE = ""
+    cWhere = ""
     strSQL = " SELECT"
     strSQL = strSQL & " RIGHT(TAB_CADFUN.FUN_COD_EMP,2) + RIGHT(FORMAT(TAB_CADFUN.FUN_REGISTRO,'00000000'),8) AS CODIGO"
     strSQL = strSQL & " ,FUN_REGISTRO as numero"
@@ -353,44 +355,48 @@ Private Sub Cmdiniciar_Click()
   End If
   If Not OBJRSGLOB.RecordCount = 0 Then        'not Have
     Do While (Not OBJRSGLOB.EOF)
-      ccodigo.Caption = OBJRSGLOB.Fields("CODIGO")
+      ccodigo.Caption = OBJRSGLOB.fields("CODIGO")
       sTEMPFILE = cCAMJPG
       If SepararEmpresa.Value = True Or SepararEmpresa.Value = 1 Then
         sTEMPFILE = sTEMPFILE & Left(ccodigo, 2) & "\"
       End If
       If PorCodigo.Value = True Then
         If TiraCaracter.Value = vbChecked Then
-          cCODIGOGRV = FixStr(OBJRSGLOB.Fields("codigo").Value)
+          cCODIGOGRV = FixStr(OBJRSGLOB.fields("codigo").Value)
           cCODIGOGRV = TiraOut(cCODIGOGRV)
           cCODIGOGRV = Trim(cCODIGOGRV)
         Else
-          cCODIGOGRV = FixStr(OBJRSGLOB.Fields("CODIGO").Value)
+          cCODIGOGRV = FixStr(OBJRSGLOB.fields("CODIGO").Value)
           cCODIGOGRV = Trim(cCODIGOGRV)
         End If
         If SepararEmpresa.Value = True Or SepararEmpresa.Value = 1 Then
           cCODIGOGRV = Mid(cCODIGOGRV, 3)
         End If
       Else
-        cCODIGOGRV = Trim(StrZero(OBJRSGLOB.Fields("NUMERO"), QtdeDigitos.Value))
+        cCODIGOGRV = Trim(StrZero(OBJRSGLOB.fields("NUMERO"), QtdeDigitos.Value))
       End If
       sTEMPFILE = sTEMPFILE & cCODIGOGRV + ".JPG"
       If InStr(UCase(cARQRTF), "OL_LOGIX") > 0 Then
-        CSQLI = "SELECT FOTO AS IMAGEM FROM rhu_funcio_foto  WHERE MATRICULA=" & OBJRSGLOB.Fields("NUMERO")
-        CSQLI = CSQLI & " and empresa=" & OBJRSGLOB.Fields("EMPRESA")
+        CSQLI = "SELECT FOTO AS IMAGEM FROM rhu_funcio_foto  WHERE MATRICULA=" & OBJRSGLOB.fields("NUMERO")
+        CSQLI = CSQLI & " and empresa=" & OBJRSGLOB.fields("EMPRESA")
         If ADOPegBlob(Picture1, cARQRTF, CSQLI, "", "IMAGEM") Then 'ADOPegBlob(cARQRTF, CSQLI, Picture1) Then
-          PicSaveLoad.SavePicture Picture1.Picture, sTEMPFILE, fmtJPEG, 70
+          'PicSaveLoad.SavePicture Picture1.Picture, sTEMPFILE, fmtJPEG, 70
+          Set imgObj = stdImage.CreateFromStdPicture(Picture1.Picture)
+          imgObj.ToFile sTEMPFILE, stdImgFormatJPEG, 70
         End If
       Else
         If InStr(UCase(cARQRTF), ".SQLITE") > 0 Then
            If PorCodigo.Value = True Then
-              cWHERE = "codigo='" & cCODIGOGRV & "'"
+              cWhere = "codigo='" & cCODIGOGRV & "'"
            Else
-              cWHERE = "numero=" & cCODIGOGRV
+              cWhere = "numero=" & cCODIGOGRV
            End If
-           ADOPegBlob Picture1, cARQRTF, cTable, cWHERE, cCAMPO
-           PicSaveLoad.SavePicture Picture1.Picture, sTEMPFILE, fmtJPEG, 70
+           ADOPegBlob Picture1, cARQRTF, cTable, cWhere, cCAMPO
+           'PicSaveLoad.SavePicture Picture1.Picture, sTEMPFILE, fmtJPEG, 70
+            Set imgObj = stdImage.CreateFromStdPicture(Picture1.Picture)
+          imgObj.ToFile sTEMPFILE, stdImgFormatJPEG, 70
         Else
-          If Not IsNull(OBJRSGLOB.Fields(cCAMPO)) Then
+          If Not IsNull(OBJRSGLOB.fields(cCAMPO)) Then
             lFileLength = FixInt(LenB(OBJRSGLOB(cCAMPO)))
             If lFileLength > 0 Then
               iFileNum = FreeFile

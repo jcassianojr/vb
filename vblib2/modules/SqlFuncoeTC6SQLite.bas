@@ -1,8 +1,9 @@
 Attribute VB_Name = "SqlTC6SQLite"
 Option Explicit
-'TC6 https://github.com/wqweto/TC6
+'OledbSqlite https://github.com/wqweto/OledbSqlite
+'TC6 (legado): https://github.com/wqweto/TC6
 Public Function ComandoTC6(ByVal cARQ As String, ByVal cSQL As String) As Boolean
-    Dim oDB As New TC6SQLITE.cConnection
+    Dim oDB As ADODB.Connection
 
     On Error GoTo TrataErro
     ComandoTC6 = False
@@ -14,14 +15,16 @@ Public Function ComandoTC6(ByVal cARQ As String, ByVal cSQL As String) As Boolea
     
     cARQ = LimpaTag(cARQ)
     ' Inicializaï¿½ï¿½o simplificada no TC6
-    If Not oDB.OpenDB(cARQ) Then Err.Raise vbObjectError + 1000, "ComandoTC6", _
-        "Nao foi possivel abrir o banco: " & cARQ
+    ' TC6 (legado): If Not oDB.OpenDB(cARQ) Then ...
+    Set oDB = SqliteOpenConnection(cARQ)
     
     ' O mï¿½todo Execute da conexï¿½o substitui a necessidade do objeto Command
     ' para comandos simples (sem parï¿½metros).
-    oDB.Execute cSQL
+    ' TC6 (legado): oDB.Execute cSQL
+    oDB.Execute cSQL, , adExecuteNoRecords
     
     ' Fechamento simplificado (apenas limpa o objeto)
+    oDB.Close
     Set oDB = Nothing
     
     ComandoTC6 = True
@@ -73,8 +76,8 @@ Public Function APAGASQLTC6(ByVal cARQ As String, ByVal cSQL As String) As Boole
 End Function
 
 Public Function SomaSQLTC6(ByVal cARQ As String, ByVal cSQL As String, ByVal aCAM As Variant) As Variant
-    Dim oDB As New TC6SQLITE.cConnection
-    Dim oRS As TC6SQLITE.cRecordset
+    Dim oDB As ADODB.Connection
+    Dim oRS As ADODB.Recordset
     Dim lOPEN As Boolean
     Dim lRSOP As Boolean
     Dim x As Integer
@@ -100,8 +103,8 @@ Public Function SomaSQLTC6(ByVal cARQ As String, ByVal cSQL As String, ByVal aCA
     End If
 
     cARQ = LimpaTag(cARQ)
-    If Not oDB.OpenDB(cARQ) Then Err.Raise vbObjectError + 1000, "SomaSQLTC6", _
-        "Nao foi possivel abrir o banco: " & cARQ
+    ' TC6 (legado): If Not oDB.OpenDB(cARQ) Then ...
+    Set oDB = SqliteOpenConnection(cARQ)
     
     lOPEN = True
   
@@ -110,7 +113,8 @@ Public Function SomaSQLTC6(ByVal cARQ As String, ByVal cSQL As String, ByVal aCA
 
     ' Abertura do Recordset no TC6:
     ' No TC6, o mï¿½todo ï¿½ oDB.OpenRecordset(cSQL)
-    Set oRS = oDB.OpenRecordset(cSQL)
+    ' TC6 (legado): Set oRS = oDB.OpenRecordset(cSQL)
+    OpenSQLiteRecordset oDB, oRS, cSQL
     lRSOP = True
 
     If Not oRS.EOF Then
@@ -148,8 +152,8 @@ Public Function PegSQLDeliTC6(ByVal cARQ As String, ByVal cSQL As String, _
                               ByVal aCAM As Variant, Optional ByVal cDELI As String = ",", _
                               Optional ByVal aPAD As Variant = "", Optional ByVal aFOR As Variant = "") As Variant
 
-    Dim oDB As New TC6SQLITE.cConnection
-    Dim oRS As TC6SQLITE.cRecordset
+    Dim oDB As ADODB.Connection
+    Dim oRS As ADODB.Recordset
     Dim x As Integer
     Dim nCAMPOS As Integer
     Dim aRETU As Variant
@@ -174,8 +178,8 @@ Public Function PegSQLDeliTC6(ByVal cARQ As String, ByVal cSQL As String, _
     End If
 
     cARQ = LimpaTag(cARQ)
-    If Not oDB.OpenDB(cARQ) Then Err.Raise vbObjectError + 1000, "PegSQLDeliTC6", _
-        "Nao foi possivel abrir o banco: " & cARQ
+    ' TC6 (legado): If Not oDB.OpenDB(cARQ) Then ...
+    Set oDB = SqliteOpenConnection(cARQ)
     
     lOPEN = True
 
@@ -185,7 +189,8 @@ Public Function PegSQLDeliTC6(ByVal cARQ As String, ByVal cSQL As String, _
 
     ' Abertura do Recordset (TC6 usa apenas o SQL e a Conexï¿½o)
     ' O mï¿½todo OpenRecordset ï¿½ o padrï¿½o do TC6
-    Set oRS = oDB.OpenRecordset(cSQL)
+    ' TC6 (legado): Set oRS = oDB.OpenRecordset(cSQL)
+    OpenSQLiteRecordset oDB, oRS, cSQL
     lRSOP = True
 
     If Not oRS.EOF Then
@@ -239,8 +244,8 @@ errhandler:
 End Function
 Public Function GrvSQLTC6(ByVal cARQ As String, ByVal cSQL As String, ByVal nITEM As Long, ByVal aCAM As Variant, _
                           ByVal aVAL As Variant, ByVal aFOR As Variant, Optional ByVal nSTARITEM As Long = 0) As Boolean
-    Dim oDB As New TC6SQLITE.cConnection
-    Dim oRS As TC6SQLITE.cRecordset
+    Dim oDB As ADODB.Connection
+    Dim oRS As ADODB.Recordset
     Dim x As Long
     Dim eVAL As Variant
     Dim aOPE As Variant
@@ -250,21 +255,23 @@ Public Function GrvSQLTC6(ByVal cARQ As String, ByVal cSQL As String, ByVal nITE
 
     
     cARQ = LimpaTag(cARQ)
-    If Not oDB.OpenDB(cARQ) Then Err.Raise vbObjectError + 1000, "GrvSQLTC6", _
-        "Nao foi possivel abrir o banco: " & cARQ
+    ' TC6 (legado): If Not oDB.OpenDB(cARQ) Then ...
+    Set oDB = SqliteOpenConnection(cARQ)
     
     ' 2. Ajustes de ambiente
     If Not SqliteSetValuesTC6(oDB) Then Err.Raise vbObjectError + 1003, _
         "GrvSQLTC6", "Falha ao configurar a conexao SQLite."
 
     ' 3. Abertura do Recordset TC6
-    Set oRS = oDB.OpenRecordset(cSQL)
+    ' TC6 (legado): Set oRS = oDB.OpenRecordset(cSQL)
+    OpenSQLiteRecordset oDB, oRS, cSQL, True
 
     If oRS.EOF Then
         Set oRS = Nothing: Set oDB = Nothing
         Exit Function
     End If
-    If Not oRS.Updatable Then Err.Raise vbObjectError + 1001, "GrvSQLTC6", _
+    ' TC6 (legado): If Not oRS.Updatable Then ...
+    If Not oRS.Supports(adUpdate) Then Err.Raise vbObjectError + 1001, "GrvSQLTC6", _
         "O recordset nao e atualizavel."
 
     While Not oRS.EOF
@@ -324,8 +331,9 @@ Public Function IncluiSQLTC6(ByVal cARQ As String, ByVal cSQL As String, ByVal n
                              Optional ByVal lCHECK As Boolean = False, _
                              Optional ByVal lMES As Boolean = True, _
                              Optional ByVal aIDDES As Variant = 0) As Boolean
-    Dim oDB As New TC6SQLITE.cConnection
-    Dim oRS As TC6SQLITE.cRecordset
+    Dim oDB As ADODB.Connection
+    Dim oRS As ADODB.Recordset
+    Dim oRSID As ADODB.Recordset
     Dim x As Long
     Dim aRETU As Variant
     Dim lTEM As Boolean
@@ -337,15 +345,16 @@ Public Function IncluiSQLTC6(ByVal cARQ As String, ByVal cSQL As String, ByVal n
     lRETU = False
     
     cARQ = LimpaTag(cARQ)
-    If Not oDB.OpenDB(cARQ) Then Err.Raise vbObjectError + 1000, "IncluiSQLTC6", _
-        "Nao foi possivel abrir o banco: " & cARQ
+    ' TC6 (legado): If Not oDB.OpenDB(cARQ) Then ...
+    Set oDB = SqliteOpenConnection(cARQ)
     
     ' Ajustes de ambiente
     If Not SqliteSetValuesTC6(oDB) Then Err.Raise vbObjectError + 1003, _
         "IncluiSQLTC6", "Falha ao configurar a conexao SQLite."
     
     
-    Set oRS = oDB.OpenRecordset(cSQL)
+    ' TC6 (legado): Set oRS = oDB.OpenRecordset(cSQL)
+    OpenSQLiteRecordset oDB, oRS, cSQL, True
 
     ' Verifica se jï¿½ existe (Check)
     If lCHECK And Not oRS.EOF Then
@@ -353,7 +362,8 @@ Public Function IncluiSQLTC6(ByVal cARQ As String, ByVal cSQL As String, ByVal n
     End If
 
     If Not lTEM Then
-        If Not oRS.Updatable Then Err.Raise vbObjectError + 1001, "IncluiSQLTC6", _
+        ' TC6 (legado): If Not oRS.Updatable Then ...
+        If Not oRS.Supports(adAddNew) Then Err.Raise vbObjectError + 1001, "IncluiSQLTC6", _
             "O recordset nao e atualizavel."
         oRS.AddNew
         For x = 0 To nITEM - 1
@@ -384,7 +394,10 @@ Public Function IncluiSQLTC6(ByVal cARQ As String, ByVal cSQL As String, ByVal n
                 eRETU01(x) = oRS(aIDDES(x)).Value
             Next x
         Else
-            eRETU01 = oDB.LastInsertAutoID
+            ' TC6 (legado): eRETU01 = oDB.LastInsertAutoID
+            Set oRSID = oDB.Execute("SELECT last_insert_rowid()")
+            eRETU01 = oRSID.Fields(0).Value
+            Set oRSID = Nothing
         End If
         
         lRETU = True
@@ -409,8 +422,8 @@ errhandler:
 End Function
 
 Public Function PegSQLTC6(ByVal cARQ As String, ByVal cSQL As String, ByVal nITEM As Long, ByVal aCAM As Variant, ByVal aFOR As Variant, ByVal aPAD As Variant) As Variant
-    Dim oDB As New TC6SQLITE.cConnection
-    Dim oRS As TC6SQLITE.cRecordset
+    Dim oDB As ADODB.Connection
+    Dim oRS As ADODB.Recordset
     Dim x As Long
     Dim aRETU As Variant
     Dim aOPE As Variant
@@ -430,8 +443,8 @@ Public Function PegSQLTC6(ByVal cARQ As String, ByVal cSQL As String, ByVal nITE
     Next x
     
     cARQ = LimpaTag(cARQ)
-    If Not oDB.OpenDB(cARQ) Then Err.Raise vbObjectError + 1000, "PegSQLTC6", _
-        "Nao foi possivel abrir o banco: " & cARQ
+    ' TC6 (legado): If Not oDB.OpenDB(cARQ) Then ...
+    Set oDB = SqliteOpenConnection(cARQ)
    
 
     ' Ajustes de ambiente
@@ -439,7 +452,8 @@ Public Function PegSQLTC6(ByVal cARQ As String, ByVal cSQL As String, ByVal nITE
         "PegSQLTC6", "Falha ao configurar a conexao SQLite."
 
     ' Abertura do Recordset no TC6
-    Set oRS = oDB.OpenRecordset(cSQL)
+    ' TC6 (legado): Set oRS = oDB.OpenRecordset(cSQL)
+    OpenSQLiteRecordset oDB, oRS, cSQL
 
     If Not oRS.EOF Then
         lRETU = True
@@ -525,8 +539,8 @@ Public Function PegOperSQLTC6(ByVal cARQ As String, ByVal cTABLEWHERE As String,
   End If
 End Function
 Public Function PegUltSQLTC6(ByVal cARQ As String, ByVal cSQL As String, ByVal cCAMPO As String, ByVal eDEFAULT As Variant) As Variant
-    Dim oDB As New TC6SQLITE.cConnection
-    Dim oRS As TC6SQLITE.cRecordset
+    Dim oDB As ADODB.Connection
+    Dim oRS As ADODB.Recordset
     
     On Error GoTo errhandler
     
@@ -535,12 +549,13 @@ Public Function PegUltSQLTC6(ByVal cARQ As String, ByVal cSQL As String, ByVal c
     
     ' Inicializa a conexï¿½o (O TC6 abre a conexï¿½o ao instanciar com o caminho)
     cARQ = LimpaTag(cARQ)
-    If Not oDB.OpenDB(cARQ) Then Err.Raise vbObjectError + 1000, "PegUltSQLTC6", _
-        "Nao foi possivel abrir o banco: " & cARQ
+    ' TC6 (legado): If Not oDB.OpenDB(cARQ) Then ...
+    Set oDB = SqliteOpenConnection(cARQ)
     
     ' Abre o Recordset nativo do TC6
     ' O TC6 gerencia o cursor automaticamente conforme o driver (SQLite/Outros)
-    Set oRS = oDB.OpenRecordset(cSQL)
+    ' TC6 (legado): Set oRS = oDB.OpenRecordset(cSQL)
+    OpenSQLiteRecordset oDB, oRS, cSQL
     
     If Not oRS.EOF Then
         ' Move para o ï¿½ltimo registro para pegar o "ï¿½ltimo" valor
@@ -582,10 +597,11 @@ Public Function SQLMoveRegTC6(ByVal cARQORI As String, _
                               Optional ByVal aOUTDES As Variant = 0, _
                               Optional ByVal aIDDES As Variant = 0) As Boolean
 
-    Dim oDB As New TC6SQLITE.cConnection
-    Dim oDBDES As New TC6SQLITE.cConnection
-    Dim oRS As TC6SQLITE.cRecordset
-    Dim oRSDES As TC6SQLITE.cRecordset
+    Dim oDB As ADODB.Connection
+    Dim oDBDES As ADODB.Connection
+    Dim oRS As ADODB.Recordset
+    Dim oRSDES As ADODB.Recordset
+    Dim oRSID As ADODB.Recordset
     Dim x As Integer
     Dim nCAMPOS As Integer
     Dim aVALORI As Variant
@@ -596,10 +612,10 @@ Public Function SQLMoveRegTC6(ByVal cARQORI As String, _
 
     cARQORI = LimpaTag(cARQORI)
     cARQDES = LimpaTag(cARQDES)
-    If Not oDB.OpenDB(cARQORI) Then Err.Raise vbObjectError + 1000, "SQLMoveRegTC6", _
-        "Nao foi possivel abrir o banco de origem: " & cARQORI
-    If Not oDBDES.OpenDB(cARQDES) Then Err.Raise vbObjectError + 1000, "SQLMoveRegTC6", _
-        "Nao foi possivel abrir o banco de destino: " & cARQDES
+    ' TC6 (legado): If Not oDB.OpenDB(cARQORI) Then ...
+    Set oDB = SqliteOpenConnection(cARQORI)
+    ' TC6 (legado): If Not oDBDES.OpenDB(cARQDES) Then ...
+    Set oDBDES = SqliteOpenConnection(cARQDES)
 
     ' Ajustes de ambiente
     If Not SqliteSetValuesTC6(oDB) Then Err.Raise vbObjectError + 1003, _
@@ -608,13 +624,16 @@ Public Function SQLMoveRegTC6(ByVal cARQORI As String, _
         "SQLMoveRegTC6", "Falha ao configurar a conexao de destino."
 
     ' 3. Abre Recordsets
-    Set oRS = oDB.OpenRecordset(cSQLORI)
-    Set oRSDES = oDBDES.OpenRecordset(cSQLDES)
-    If Not oRS.Updatable And InStr(1, UCase$(cOPEORI), "DEL", vbTextCompare) > 0 Then _
+    ' TC6 (legado): Set oRS = oDB.OpenRecordset(cSQLORI)
+    OpenSQLiteRecordset oDB, oRS, cSQLORI, True
+    ' TC6 (legado): Set oRSDES = oDBDES.OpenRecordset(cSQLDES)
+    OpenSQLiteRecordset oDBDES, oRSDES, cSQLDES, True
+    If Not oRS.Supports(adDelete) And InStr(1, UCase$(cOPEORI), "DEL", vbTextCompare) > 0 Then _
         Err.Raise vbObjectError + 1001, "SQLMoveRegTC6", "O recordset de origem nao e atualizavel."
     If InStr(1, UCase$(cOPEDES), "INC", vbTextCompare) = 0 Then _
         Err.Raise vbObjectError + 1002, "SQLMoveRegTC6", "A operacao de destino deve conter INC."
-    If Not oRSDES.Updatable Then _
+    ' TC6 (legado): If Not oRSDES.Updatable Then ...
+    If Not oRSDES.Supports(adAddNew) Then _
         Err.Raise vbObjectError + 1001, "SQLMoveRegTC6", "O recordset de destino nao e atualizavel."
 
     ' 4. Processamento
@@ -663,7 +682,10 @@ Public Function SQLMoveRegTC6(ByVal cARQORI As String, _
                 Next x
                 eRETU01 = aRETUID
             Else
-                eRETU01 = oDBDES.LastInsertAutoID
+                ' TC6 (legado): eRETU01 = oDBDES.LastInsertAutoID
+                Set oRSID = oDBDES.Execute("SELECT last_insert_rowid()")
+                eRETU01 = oRSID.Fields(0).Value
+                Set oRSID = Nothing
             End If
 
             oRS.MoveNext
@@ -690,23 +712,27 @@ errhandler:
     Set oDB = Nothing: Set oDBDES = Nothing
     SQLMoveRegTC6 = False
 End Function
-Public Function SqliteSetValuesTC6(ByVal oCON As TC6SQLite.cConnection) As Boolean
+Public Function SqliteSetValuesTC6(ByVal oCON As ADODB.Connection) As Boolean
     On Error GoTo ErroSQLite
     SqliteSetValuesTC6 = False
     
     If oCON Is Nothing Then Exit Function
     
     ' 1. Armazena temporï¿½rios na memï¿½ria
-    oCON.Execute "PRAGMA temp_store = MEMORY;"
+    ' TC6 (legado): oCON.Execute "PRAGMA temp_store = MEMORY;"
+    oCON.Execute "PRAGMA temp_store = MEMORY;", , adExecuteNoRecords
     
     ' 2. Cache de 2000 pï¿½ginas (aprox. 8MB se a pï¿½gina for 4KB)
-    oCON.Execute "PRAGMA cache_size = 2000;"
+    ' TC6 (legado): oCON.Execute "PRAGMA cache_size = 2000;"
+    oCON.Execute "PRAGMA cache_size = 2000;", , adExecuteNoRecords
     
     ' 3. Modo WAL: Essencial para performance em concorrï¿½ncia
-    oCON.Execute "PRAGMA journal_mode = WAL;"
+    ' TC6 (legado): oCON.Execute "PRAGMA journal_mode = WAL;"
+    oCON.Execute "PRAGMA journal_mode = WAL;", , adExecuteNoRecords
     
     ' 4. Sincronizaï¿½ï¿½o NORMAL (seguro com WAL e muito mais rï¿½pido)
-    oCON.Execute "PRAGMA synchronous = NORMAL;"
+    ' TC6 (legado): oCON.Execute "PRAGMA synchronous = NORMAL;"
+    oCON.Execute "PRAGMA synchronous = NORMAL;", , adExecuteNoRecords
     
     ' 5. Auto Vacuum Incremental
     SqliteSetValuesTC6 = True
@@ -716,4 +742,16 @@ ErroSQLite:
     ' Aqui vocï¿½ pode registrar o erro se desejar
     SqliteSetValuesTC6 = False
 End Function
+
+Private Sub OpenSQLiteRecordset(ByRef oCON As ADODB.Connection, ByRef oRS As ADODB.Recordset, _
+                                ByVal cSQL As String, Optional ByVal lAtualizavel As Boolean = False)
+    Set oRS = New ADODB.Recordset
+    oRS.CursorLocation = adUseClient
+
+    If lAtualizavel Then
+        oRS.Open cSQL, oCON, adOpenStatic, adLockBatchOptimistic, adCmdText
+    Else
+        oRS.Open cSQL, oCON, adOpenStatic, adLockReadOnly, adCmdText
+    End If
+End Sub
 
